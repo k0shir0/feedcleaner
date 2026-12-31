@@ -49,9 +49,9 @@ ZIP builds and older versions are available on [GitHub Releases](https://github.
 - **Telemetry-beacon blocker** *(opt-in, off by default)*: a small static
   declarativeNetRequest ruleset ([dnr/yt-beacons.json](dnr/yt-beacons.json))
   blocks YouTube's playback/interaction telemetry (log_event, qoe, atr,
-  ptracking, gen_204, api/stats/ads…). Watch-history reporting
-  (`api/stats/watchtime`) is deliberately NOT blocked so your own YouTube
-  history keeps working.
+  ptracking, gen_204, api/stats/ads…). YouTube and YouTube Music can still
+  check connectivity (`/generate_204`) and report watch history
+  (`/api/stats/watchtime`).
 
 Zero telemetry. Zero runtime network requests. All data in
 `browser.storage.local`, exportable/importable as a single JSON backup
@@ -91,7 +91,7 @@ Zero telemetry. Zero runtime network requests. All data in
 |---|---|
 | `storage` | Watched-video map and settings in `storage.local`; the session hidden-counter in `storage.session`. |
 | `clipboardWrite` | The share dialog's Copy button copies from YouTube's internal data model, not the visible input — this lets the link cleaner overwrite the clipboard with the cleaned URL right after. Only used inside that click flow. |
-| `declarativeNetRequest` | The opt-in telemetry-beacon ruleset (`dnr/yt-beacons.json`, 9 static rules scoped to youtube.com + music.youtube.com initiators, disabled by default). No dynamic rules, no other sites. |
+| `declarativeNetRequest` | The opt-in telemetry-beacon ruleset (`dnr/yt-beacons.json`, 8 static rules scoped to youtube.com + music.youtube.com initiators, disabled by default). No dynamic rules, no other sites. |
 | `host_permissions` (`youtube.com`) | Scoped strictly to YouTube and YouTube Music domains to allow continuous feed filtering without requiring click-to-run activation. |
 
 ### Note on Firefox Permissions ("Always Allow on YouTube")

@@ -1,6 +1,7 @@
 /* FeedCleaner — placeholder-card styles (injected on youtube.com only). */
 
-/* When a card hosts a placeholder, hide everything else inside it. */
+/* YouTube rewrites grid card classes on resize but keeps the state attribute. */
+ytd-rich-item-renderer[data-ytwash-state="placeholder"] > *:not(.ytwash-placeholder),
 .ytwash-placeholder-host > *:not(.ytwash-placeholder) {
   display: none !important;
 }
@@ -18,6 +19,20 @@
   font-size: 13px;
   color: rgba(96, 96, 96, 0.9);
   background: rgba(128, 128, 128, 0.06);
+}
+
+/* Match the thumbnail instead of shrinking to the label and button. */
+ytd-rich-item-renderer > .ytwash-placeholder {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  flex-wrap: wrap;
+  align-content: center;
+  overflow-wrap: anywhere;
+}
+
+ytd-rich-shelf-renderer[is-shorts] ytd-rich-item-renderer > .ytwash-placeholder {
+  aspect-ratio: 2 / 3;
 }
 
 html[dark] .ytwash-placeholder {

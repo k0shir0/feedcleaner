@@ -105,27 +105,6 @@
     }
   },
   {
-    "id": 6,
-    "priority": 1,
-    "action": {
-      "type": "block"
-    },
-    "condition": {
-      "urlFilter": "||youtube.com/generate_204",
-      "initiatorDomains": [
-        "youtube.com",
-        "music.youtube.com"
-      ],
-      "resourceTypes": [
-        "xmlhttprequest",
-        "ping",
-        "beacon",
-        "image",
-        "other"
-      ]
-    }
-  },
-  {
     "id": 7,
     "priority": 1,
     "action": {
