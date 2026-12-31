@@ -21,9 +21,7 @@
  *   2. Filter ON/OFF round-trip restores the feed exactly.
  *   3. YTM host policy — a catch-all title filter hides NOTHING on
  *      music.youtube.com (privacy-only there).
- *   4. Beacon DNR ruleset blocks/unblocks a telemetry endpoint live, with
- *      the request initiated FROM YouTube Music (proves initiatorDomains
- *      coverage for both hosts).
+ *   4. Beacon blocking leaves connectivity checks working on both hosts.
  *
  * Usage: node e2e/run.mjs
  */
@@ -169,6 +167,7 @@ fs.writeFileSync(
   path.join(profile, "user.js"),
   [
     `user_pref("marionette.port", ${marionettePort});`,
+    'user_pref("media.volume_scale", "0.0");',
     'user_pref("toolkit.telemetry.enabled", false);',
     'user_pref("datareporting.healthreport.uploadEnabled", false);',
     "",
@@ -413,6 +412,8 @@ try {
   await saveKeywords(["a"]);
   await awaitSave();
 
+  await setCheckbox("beaconBlockEnabled", true);
+  await sleep(1500); // SET_SETTINGS -> background -> updateEnabledRulesets
   await openTab("https://music.youtube.com/");
   const ytmHandle = await findTab("https://music.youtube.com");
   await sleep(6000); // several idle-pass cycles' worth of mutation handling
@@ -423,43 +424,41 @@ try {
   }))();`);
   record(
     "YTM: catch-all filter hides NOTHING (privacy-only host policy)",
-    ytmProbe.app === true && ytmProbe.touched === 0,
+    ytmProbe.app === true && ytmProbe.items > 0 && ytmProbe.touched === 0,
     `items=${ytmProbe.items}, touched=${ytmProbe.touched}`
   );
 
   // ======================================================================
-  // TEST 5: beacon ruleset — blocked/unblocked live, initiated from YTM
+  // TEST 5: distinguish the telemetry beacon from the player's online check.
   // ======================================================================
-  const probeBeacon = async () => {
-    await switchTo(ytmHandle);
+  const probe = async (handle, path, method = "GET") => {
+    await switchTo(handle);
     await drv.setContext("content");
     return drv.cmd("POST", "/execute/async", {
       script: `
         const done = arguments[arguments.length - 1];
-        fetch("/generate_204?fc_e2e=1", { cache: "no-store" })
-          .then(() => done("allowed"))
-          .catch((e) => done("blocked:" + (e.message || "err")));
+        fetch(arguments[0], { method: arguments[1], cache: "no-store" })
+          .then((response) => done(response.status))
+          .catch(() => done("blocked"));
       `,
-      args: [],
+      args: [path, method],
     });
   };
 
-  const off1 = await probeBeacon();
-  record("beacon endpoint reachable while ruleset disabled", off1 === "allowed", off1);
-
-  await setCheckbox("beaconBlockEnabled", true);
-  await sleep(1500); // SET_SETTINGS -> background -> updateEnabledRulesets
-  const on = await probeBeacon();
-  record(
-    "ruleset blocks telemetry endpoint when enabled (from YTM initiator)",
-    String(on).startsWith("blocked"),
-    on
-  );
+  const beacon = "/gen_204?fc_e2e=1";
+  for (const [name, handle] of [["YouTube", ytHandle], ["YouTube Music", ytmHandle]]) {
+    const on = await probe(handle, beacon);
+    record(`${name}: telemetry blocked`, on === "blocked", on);
+    for (const method of ["HEAD", "GET"]) {
+      const status = await probe(handle, "/generate_204", method);
+      record(`${name}: ${method} connectivity check succeeds`, status === 204, status);
+    }
+  }
 
   await setCheckbox("beaconBlockEnabled", false);
   await sleep(1500);
-  const off2 = await probeBeacon();
-  record("ruleset unblocks after disable", off2 === "allowed", off2);
+  const off = await probe(ytmHandle, beacon);
+  record("ruleset unblocks after disable", off === 204, off);
 
   // ---- hygiene: leave settings as we found them ---------------------------
   await saveKeywords([]).catch(() => {});

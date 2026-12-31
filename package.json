@@ -1,7 +1,7 @@
 {
   "name": "feedcleaner",
   "private": true,
-  "version": "6.0.2",
+  "version": "6.0.3",
   "type": "module",
   "description": "the extension itself has zero build step and zero runtime dependencies.",
   "scripts": {

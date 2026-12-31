@@ -31,18 +31,18 @@ test("ruleset parses and every rule is a well-formed block rule scoped to both h
   assert.equal(ids.size, rules.length, "rule ids must be unique");
 });
 
-test("blocks the verified telemetry endpoints", () => {
-  const blocked = rules.map((r) => r.condition.urlFilter).join("\n");
-  for (const endpoint of [
-    "log_event",
-    "api/stats/qoe",
-    "api/stats/atr",
-    "ptracking",
-    "gen_204",
-    "play.google.com/log",
-  ]) {
-    assert.ok(blocked.includes(endpoint), `missing endpoint: ${endpoint}`);
-  }
+test("only blocks telemetry prefixes, leaving connectivity and playback alone", () => {
+  // /gen_204 is telemetry. The player uses HEAD /generate_204 to check connectivity.
+  assert.deepEqual(rules.map((r) => r.condition.urlFilter).sort(), [
+    "||play.google.com/log",
+    "||youtube.com/api/stats/ads",
+    "||youtube.com/api/stats/atr",
+    "||youtube.com/api/stats/qoe",
+    "||youtube.com/csi_204",
+    "||youtube.com/gen_204",
+    "||youtube.com/ptracking",
+    "||youtube.com/youtubei/v1/log_event",
+  ]);
 });
 
 test("watch-time reporting is deliberately NOT blocked (history stays intact)", () => {
